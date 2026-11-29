@@ -44,8 +44,11 @@ public class SlotChiselSelection extends Slot {
         ItemStack chiselInput = selInventory.inventory[InventoryChiselSelection.normalSlots];
         ItemStack heldStack = player.inventory.getItemStack();
 
+        int chiseledCount;
+
         // Was chiseled by clicking 1-9 or Q, chisel only one item from the stack
         if (heldStack == null) {
+            chiseledCount = 1;
             selInventory.decrStackSize(InventoryChiselSelection.normalSlots, 1);
             if (selInventory.inventory[InventoryChiselSelection.normalSlots] != null) {
                 NBTTagCompound stackNBT = itemstack.getTagCompound();
@@ -59,7 +62,8 @@ public class SlotChiselSelection extends Slot {
 
         // Was clicked normally (or shift-clicked), chisel the entire stack
         else {
-            heldStack.stackSize = chiselInput.stackSize;
+            chiseledCount = chiselInput.stackSize;
+            heldStack.stackSize = chiseledCount;
             selInventory.setInventorySlotContents(InventoryChiselSelection.normalSlots, null);
         }
 
@@ -82,7 +86,7 @@ public class SlotChiselSelection extends Slot {
                 MathHelper.floor_double(player.posZ),
                 sound);
         } else {
-            container.playerInventory.player.addStat(Statistics.blocksChiseled, itemstack.stackSize);
+            container.playerInventory.player.addStat(Statistics.blocksChiseled, chiseledCount);
         }
     }
 }
