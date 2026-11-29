@@ -432,14 +432,12 @@ public class TileEntityAutoChisel extends TileEntity implements ISidedInventory 
     @SideOnly(Side.CLIENT)
     public ItemStack getItemForRendering(int slot) {
         if (slot == BASE && lastBase != null) {
-            return lastBase.copy();
-        } else if (slot == TARGET) {
-            return getTarget();
-        } else if (inventory[slot] == null) {
-            return null;
-        } else {
-            return inventory[slot].copy();
+            return lastBase;
         }
+        if (slot == TARGET) {
+            return getTarget();
+        }
+        return inventory[slot] == null ? null : inventory[slot];
     }
 
     @Override
