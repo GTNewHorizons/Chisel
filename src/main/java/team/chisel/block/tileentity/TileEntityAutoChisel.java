@@ -491,7 +491,7 @@ public class TileEntityAutoChisel extends TileEntity implements ISidedInventory 
         this.breakChisel = breakChisel;
     }
 
-    public ItemStack getLastBase() {
-        return lastBase == null ? null : lastBase.copy();
+    public int getBaseStackSize() {
+        return lastBase == null ? 1 : lastBase.stackSize;
     }
 }

@@ -203,8 +203,7 @@ public class RenderAutoChisel extends TileEntitySpecialRenderer implements ISimp
             if (item != null) {
                 glPushMatrix();
                 glTranslated(x + 0.35, y + 0.934, z + 0.5);
-                item.getEntityItem().stackSize = autoChisel.getLastBase() == null ? 1
-                    : autoChisel.getLastBase().stackSize;
+                item.getEntityItem().stackSize = autoChisel.getBaseStackSize();
                 renderItem.doRender(item, 0, 0, 0, 0, 0);
                 glPopMatrix();
             }
