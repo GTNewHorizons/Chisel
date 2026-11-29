@@ -95,7 +95,7 @@ public class CarvingUtils {
         List<ItemStack> chiselGroup = registry.getItemsForChiseling(input);
         if (chiselGroup != null) {
             for (ItemStack variation : chiselGroup) {
-                if (target.getItemDamage() == variation.getItemDamage() && target.getItem() == variation.getItem()) {
+                if (target.isItemEqual(variation)) {
                     return applyInputToChiselTarget(input, variation);
                 }
             }
