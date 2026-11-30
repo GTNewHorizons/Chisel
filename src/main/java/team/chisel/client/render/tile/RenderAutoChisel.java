@@ -203,8 +203,7 @@ public class RenderAutoChisel extends TileEntitySpecialRenderer implements ISimp
             if (item != null) {
                 glPushMatrix();
                 glTranslated(x + 0.35, y + 0.934, z + 0.5);
-                item.getEntityItem().stackSize = autoChisel.getLastBase() == null ? 1
-                    : autoChisel.getLastBase().stackSize;
+                item.getEntityItem().stackSize = autoChisel.getBaseStackSize();
                 renderItem.doRender(item, 0, 0, 0, 0, 0);
                 glPopMatrix();
             }
@@ -234,7 +233,10 @@ public class RenderAutoChisel extends TileEntitySpecialRenderer implements ISimp
     private EntityItem getItemForRendering(TileEntityAutoChisel autoChisel, int slot) {
         final ItemStack stack = autoChisel.getItemForRendering(slot);
         if (stack != null) {
-            this.entityItem.setEntityItemStack(stack);
+            // Don't copy the NBT tag, as it is never modified
+            ItemStack renderStack = new ItemStack(stack.getItem(), stack.stackSize, stack.getItemDamage());
+            renderStack.setTagCompound(stack.getTagCompound());
+            this.entityItem.setEntityItemStack(renderStack);
             return this.entityItem;
         }
         return null;
