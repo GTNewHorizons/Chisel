@@ -349,6 +349,8 @@ public class TileEntityAutoChisel extends TileEntity implements ISidedInventory 
         }
 
         if (worldObj.isRemote && slot == BASE && stack != null) {
+            baseCache = null;
+            reversionTargetCache = null;
             lastBase = stack.copy();
         }
 
@@ -437,7 +439,7 @@ public class TileEntityAutoChisel extends TileEntity implements ISidedInventory 
         if (slot == TARGET) {
             return getTarget();
         }
-        return inventory[slot] == null ? null : inventory[slot];
+        return inventory[slot];
     }
 
     @Override
