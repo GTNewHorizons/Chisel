@@ -304,7 +304,8 @@ public class RenderBlocksCTM extends RenderBlocks {
         tessellator.addTranslation(x, y, z);
         inWorld = true;
         renderPart = CTMLib.chiselLoaded() && blockAccess instanceof IConnectionAccess;
-        boolean res = super.renderStandardBlock(block, x, y, z);
+        boolean res = Drawing.hasColorAccess(blockAccess) ? Drawing.renderStandardBlock(this, block, x, y, z)
+            : super.renderStandardBlock(block, x, y, z);
         renderPart = false;
         inWorld = false;
         tessellator.addTranslation(-x, -y, -z);
