@@ -1201,7 +1201,7 @@ public enum Features {
             factoryblock2.carverHelper.addVariation("tile.factory2.2.desc", 2, "factory/tilemosaic", 22);
             factoryblock2.carverHelper.addVariation("tile.factory2.3.desc", 3, "factory/wireframeblue", 23);
             factoryblock2.carverHelper.registerAll(factoryblock2, "factoryblock2");
-            factoryblock2.carverHelper.registerVariations("factoryblock");
+            addToCarvingGroup("factoryblock", factoryblock2.carverHelper);
         }
 
         @Override
@@ -4262,7 +4262,7 @@ public enum Features {
                 i,
                 "voidstone/runes/rune" + sGNames[i].replaceAll(" ", ""));
             voidstonerunic.carverHelper.registerAll(voidstonerunic, "voidstoneRunic");
-            voidstonerunic.carverHelper.registerVariations("voidstone");
+            addToCarvingGroup("voidstone", voidstonerunic.carverHelper);
 
             Carving.chisel.registerOre("voidstoneRunic", "voidstoneRunic");
         }
@@ -6287,6 +6287,14 @@ public enum Features {
 
     boolean needsMetaRecipes() {
         return false;
+    }
+
+    // registerAll already registered the microblock materials. Only add the variants to the extra carving group.
+    private static void addToCarvingGroup(String group, CarvableHelper helper) {
+        if (helper.forbidChiseling) return;
+        for (IVariationInfo info : helper.infoList) {
+            Carving.chisel.addVariation(group, info.getVariation());
+        }
     }
 
     private static void registerSlabTop(Block bottom, Block top) {
