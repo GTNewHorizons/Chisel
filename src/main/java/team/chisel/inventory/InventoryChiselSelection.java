@@ -146,7 +146,13 @@ public class InventoryChiselSelection implements IInventory {
                     list.get(activeVariations + currentScroll)
                         .getItem()))
                 != null) {
-                inventory[activeVariations] = list.get(activeVariations + currentScroll);
+                ItemStack variationTemplate = list.get(activeVariations + currentScroll);
+
+                // We can defer the deep copy of the NBT object until the player actually chisels the item
+                variationTemplate = variationTemplate.copy();
+                variationTemplate.setTagCompound(chiseledItem.getTagCompound());
+
+                inventory[activeVariations] = variationTemplate;
                 activeVariations++;
             }
         }

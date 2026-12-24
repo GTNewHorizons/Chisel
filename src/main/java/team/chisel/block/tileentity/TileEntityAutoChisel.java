@@ -15,6 +15,7 @@ import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.StatCollector;
 
 import com.cricketcraft.chisel.api.IChiselItem;
+import com.cricketcraft.chisel.api.carving.CarvingUtils;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -79,7 +80,13 @@ public class TileEntityAutoChisel extends TileEntity implements ISidedInventory 
     public boolean chiseling = false, breakChisel = false;;
     public int toChisel = 1;
 
+    // Client-side visual cache
     private ItemStack lastBase;
+
+    // Server-side crafting caches
+    private ItemStack baseCache = null;
+    private ItemStack targetCache = null;
+    private ItemStack reversionTargetCache = null;
 
     @Override
     public boolean canUpdate() {
@@ -126,91 +133,105 @@ public class TileEntityAutoChisel extends TileEntity implements ISidedInventory 
 
     @Override
     public void updateEntity() {
-
-        ItemStack base = inventory[BASE], target = getTarget(), output = inventory[OUTPUT];
-
-        if (!worldObj.isRemote && hasChisel() && base != null && target != null) {
-            if (canBeMadeFrom(base, target)) {
-                if (progress >= (hasUpgrade(Upgrade.SPEED) ? FAST_SPEED : SLOW_SPEED)) {
-
-                    // reset progress
-                    progress = 0;
-
-                    // the max possible for this craft
-                    int canBeMade = target.getMaxStackSize();
-
-                    // if there are items in the output, they count towards the max we can make
-                    if (output != null) {
-                        canBeMade -= output.stackSize;
-                    }
-
-                    // can't make more than we have
-                    canBeMade = Math.min(base.stackSize, canBeMade);
-
-                    // if we can't make any, forget it
-                    if (canBeMade <= 0) {
-                        return;
-                    }
-
-                    // result will always be a copy of the target
-                    ItemStack chiseled = target.copy();
-
-                    // if we have the stack upgrade, boost the stack size to the max possible, otherwise just one
-                    chiseled.stackSize = hasUpgrade(Upgrade.STACK) ? canBeMade : 1;
-
-                    if (canChisel(chiseled)) {
-                        // if our output is empty, just use the current result
-                        if (output == null) {
-                            setInventorySlotContents(OUTPUT, chiseled);
-                        } else {
-                            // otherwise just add our result to the existing stack
-                            inventory[OUTPUT].stackSize += chiseled.stackSize;
-                            slotChanged(OUTPUT);
-                        }
-
-                        chiselItem(chiseled.stackSize, target);
-
-                        // remove what we made from the stack
-                        base.stackSize -= chiseled.stackSize;
-                        if (base.stackSize <= 0) {
-                            setInventorySlotContents(BASE, null); // clear out 0 size itemstacks
-                        }
-                    }
-                } else if (worldObj.getTotalWorldTime() % 10 == 0) {
-                    progress++;
-                }
+        ItemStack base = inventory[BASE];
+        if (base == null) {
+            baseCache = targetCache = reversionTargetCache = null;
+            if (!worldObj.isRemote) {
+                return;
             }
-        } else if (worldObj.isRemote) {
+        }
+
+        if (baseCache != base) {
+            baseCache = base;
+            reversionTargetCache = null;
+            progress = 0;
+        }
+
+        // Client-side visuals
+        if (worldObj.isRemote) {
             if (chiseling) {
                 chiselRot += rotAmnt;
                 if (chiselRot >= maxRot) {
-                    chiselItem(0, getTarget());
+                    playChiselingEffects();
                 }
             } else {
                 chiselRot = Math.max(chiselRot - rotAmnt, 0);
+            }
+            return;
+        }
+
+        // Server-side crafting
+        ItemStack target = getTarget();
+        if (target == null || !hasChisel()) {
+            baseCache = targetCache = reversionTargetCache = null;
+            return;
+        }
+
+        if (targetCache != target) {
+            targetCache = target;
+            progress = 0;
+        }
+
+        if (progress < (hasUpgrade(Upgrade.SPEED) ? FAST_SPEED : SLOW_SPEED)) {
+            if (worldObj.getTotalWorldTime() % 10 == 0) {
+                progress++;
+            }
+            return;
+        }
+
+        progress = 0;
+
+        ItemStack result = CarvingUtils.tryChiselingInto(base, target);
+        if (result == null) {
+            baseCache = targetCache = null;
+            return;
+        }
+
+        int maxCraftSize = result.getMaxStackSize();
+
+        // If there are items in the output, they count towards the max we can make
+        ItemStack output = inventory[OUTPUT];
+        if (output != null) {
+            maxCraftSize -= output.stackSize;
+        }
+
+        maxCraftSize = Math.min(base.stackSize, maxCraftSize);
+        if (maxCraftSize <= 0) {
+            return;
+        }
+
+        result.stackSize = hasUpgrade(Upgrade.STACK) ? maxCraftSize : 1;
+
+        if (canChisel(result)) {
+            chiselItem(result.stackSize, target);
+
+            base.stackSize -= result.stackSize;
+            if (base.stackSize <= 0) {
+                setInventorySlotContents(BASE, null);
+                baseCache = null;
+            }
+
+            if (output == null) {
+                setInventorySlotContents(OUTPUT, result);
+            } else {
+                inventory[OUTPUT].stackSize += result.stackSize;
+                slotChanged(OUTPUT);
             }
         }
     }
 
     private ItemStack getTarget() {
+        // If we have a reversion upgrade, use that for the target
         if (inventory[BASE] != null && hasUpgrade(Upgrade.REVERSION)) {
-            // if we have a reversion upgrade, use that for the target
-            List<ItemStack> possible = Carving.chisel.getItemsForChiseling(inventory[BASE]);
-            return possible.isEmpty() ? null : possible.get(0);
-        } else {
-            return inventory[TARGET];
-        }
-    }
-
-    // lets make sure the user isn't trying to make something from a block that doesn't have this as a valid target
-    private boolean canBeMadeFrom(ItemStack from, ItemStack to) {
-        List<ItemStack> results = Carving.chisel.getItemsForChiseling(from);
-        for (ItemStack s : results) {
-            if (s.getItem() == to.getItem() && s.getItemDamage() == to.getItemDamage()) {
-                return true;
+            if (reversionTargetCache == null) {
+                List<ItemStack> possible = Carving.chisel.getItemsForChiseling(inventory[BASE]);
+                reversionTargetCache = possible == null || possible.isEmpty() ? null : possible.get(0);
             }
+            return reversionTargetCache;
         }
-        return false;
+
+        reversionTargetCache = null;
+        return inventory[TARGET];
     }
 
     private boolean canChisel(ItemStack toMerge) {
@@ -240,37 +261,41 @@ public class TileEntityAutoChisel extends TileEntity implements ISidedInventory 
 
     /** Calls IChiselItem#onChisel() and sends the chisel packet for sound/animation */
     private void chiselItem(int chiseled, ItemStack target) {
-        if (!worldObj.isRemote) {
-            boolean breakChisel = false;
-            if (((IChiselItem) inventory[CHISEL].getItem())
-                .onChisel(worldObj, inventory[CHISEL], General.getVariation(target))) {
-                inventory[CHISEL].setItemDamage(inventory[CHISEL].getItemDamage() + 1);
-                if (inventory[CHISEL].getItemDamage() >= inventory[CHISEL].getMaxDamage()) {
-                    setInventorySlotContents(CHISEL, null);
-                    breakChisel = true;
-                }
+        if (worldObj.isRemote) {
+            return;
+        }
+
+        boolean breakChisel = false;
+        if (((IChiselItem) inventory[CHISEL].getItem())
+            .onChisel(worldObj, inventory[CHISEL], General.getVariation(target))) {
+            inventory[CHISEL].setItemDamage(inventory[CHISEL].getItemDamage() + 1);
+            if (inventory[CHISEL].getItemDamage() >= inventory[CHISEL].getMaxDamage()) {
+                setInventorySlotContents(CHISEL, null);
+                breakChisel = true;
             }
-            PacketHandler.INSTANCE.sendToDimension(
-                new MessageAutoChisel(this, chiseled, true, breakChisel),
-                worldObj.provider.dimensionId);
-        } else {
-            if (breakChisel) {
-                worldObj.playSound(
-                    xCoord + 0.5,
-                    yCoord + 0.5,
-                    zCoord + 0.5,
-                    "random.break",
-                    0.8F,
-                    0.8F + worldObj.rand.nextFloat() * 0.4F,
-                    false);
-            }
-            GeneralChiselClient.spawnAutoChiselFX(this, lastBase != null ? lastBase : inventory[BASE]);
-            chiseling = false;
-            if (lastBase != null) {
-                lastBase.stackSize -= toChisel;
-                if (lastBase.stackSize <= 0) {
-                    lastBase = null;
-                }
+        }
+        PacketHandler.INSTANCE
+            .sendToDimension(new MessageAutoChisel(this, chiseled, true, breakChisel), worldObj.provider.dimensionId);
+    }
+
+    @SideOnly(Side.CLIENT)
+    private void playChiselingEffects() {
+        if (breakChisel) {
+            worldObj.playSound(
+                xCoord + 0.5,
+                yCoord + 0.5,
+                zCoord + 0.5,
+                "random.break",
+                0.8F,
+                0.8F + worldObj.rand.nextFloat() * 0.4F,
+                false);
+        }
+        GeneralChiselClient.spawnAutoChiselFX(this, lastBase != null ? lastBase : inventory[BASE]);
+        chiseling = false;
+        if (lastBase != null) {
+            lastBase.stackSize -= toChisel;
+            if (lastBase.stackSize <= 0) {
+                lastBase = null;
             }
         }
     }
@@ -324,6 +349,8 @@ public class TileEntityAutoChisel extends TileEntity implements ISidedInventory 
         }
 
         if (worldObj.isRemote && slot == BASE && stack != null) {
+            baseCache = null;
+            reversionTargetCache = null;
             lastBase = stack.copy();
         }
 
@@ -407,14 +434,12 @@ public class TileEntityAutoChisel extends TileEntity implements ISidedInventory 
     @SideOnly(Side.CLIENT)
     public ItemStack getItemForRendering(int slot) {
         if (slot == BASE && lastBase != null) {
-            return lastBase.copy();
-        } else if (slot == TARGET) {
-            return getTarget();
-        } else if (inventory[slot] == null) {
-            return null;
-        } else {
-            return inventory[slot].copy();
+            return lastBase;
         }
+        if (slot == TARGET) {
+            return getTarget();
+        }
+        return inventory[slot];
     }
 
     @Override
@@ -466,7 +491,7 @@ public class TileEntityAutoChisel extends TileEntity implements ISidedInventory 
         this.breakChisel = breakChisel;
     }
 
-    public ItemStack getLastBase() {
-        return lastBase == null ? null : lastBase.copy();
+    public int getBaseStackSize() {
+        return lastBase == null ? 1 : lastBase.stackSize;
     }
 }
