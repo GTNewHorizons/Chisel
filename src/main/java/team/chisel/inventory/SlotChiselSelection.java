@@ -70,6 +70,8 @@ public class SlotChiselSelection extends Slot {
             }
         }
 
+        container.refillInput(crafted);
+
         if (player.worldObj.isRemote) {
             String sound = Carving.chisel.getVariationSound(crafted.getItem(), crafted.getItemDamage());
             GeneralClient.playChiselSound(

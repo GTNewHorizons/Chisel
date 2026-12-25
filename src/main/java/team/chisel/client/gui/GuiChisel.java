@@ -2,6 +2,7 @@ package team.chisel.client.gui;
 
 import static team.chisel.Chisel.MOD_ID;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.resources.I18n;
@@ -43,6 +44,7 @@ public class GuiChisel extends GuiContainer {
     private EntityPlayer player;
     private ContainerChisel container;
     private IChiselMode currentMode;
+    private GuiButton continuousCrafting;
     private GuiScrollbar scrollBar;
     private InventoryChiselSelection menu;
 
@@ -69,6 +71,23 @@ public class GuiChisel extends GuiContainer {
     public void initGui() {
         super.initGui();
         currentMode = General.getChiselMode(container.chisel);
+
+        continuousCrafting = new GuiButton(
+            1,
+            guiLeft + 8,
+            guiTop + 90,
+            CHISEL_INPUT_SIZE,
+            20,
+            I18n.format("container.chisel.continuousCrafting")) {
+
+            @Override
+            public void drawButton(Minecraft mc, int mouseX, int mouseY) {
+                enabled = General.isContinuousCrafting(container.chisel);
+                super.drawButton(mc, mouseX, mouseY);
+                enabled = true;
+            }
+        };
+        buttonList.add(continuousCrafting);
 
         if (showMode()) {
             buttonList.add(new GuiButtonChiselMode(0, guiLeft + 12, guiTop + 132, this));
@@ -111,6 +130,12 @@ public class GuiChisel extends GuiContainer {
         }
 
         scrollBar.draw(this);
+        if (continuousCrafting.func_146115_a()) {
+            drawCreativeTabHoveringText(
+                I18n.format("container.chisel.continuousCrafting.tooltip"),
+                mouseX - guiLeft,
+                mouseY - guiTop);
+        }
     }
 
     @Override
@@ -147,6 +172,11 @@ public class GuiChisel extends GuiContainer {
                 currentMode = ChiselMode.next(currentMode);
             }
             PacketHandler.INSTANCE.sendToServer(new MessageChiselMode(currentMode));
+        } else if (button == continuousCrafting) {
+            int enabled = General.isContinuousCrafting(container.chisel) ? 0 : 1;
+            if (container.enchantItem(player, enabled)) {
+                mc.playerController.sendEnchantPacket(container.windowId, enabled);
+            }
         }
         super.actionPerformed(button);
     }

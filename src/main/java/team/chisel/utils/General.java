@@ -133,6 +133,19 @@ public class General {
         }
     }
 
+    private static final String CONTINUOUS_CRAFTING_KEY = "continuousCrafting";
+
+    public static boolean isContinuousCrafting(ItemStack chisel) {
+        return chisel.hasTagCompound() && chisel.getTagCompound()
+            .getBoolean(CONTINUOUS_CRAFTING_KEY);
+    }
+
+    public static void setContinuousCrafting(ItemStack chisel, boolean enabled) {
+        initTag(chisel);
+        chisel.getTagCompound()
+            .setBoolean(CONTINUOUS_CRAFTING_KEY, enabled);
+    }
+
     private static final String MODE_KEY = "chiselMode";
 
     public static IChiselMode getChiselMode(ItemStack chisel) {
