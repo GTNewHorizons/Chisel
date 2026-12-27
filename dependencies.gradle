@@ -1,14 +1,14 @@
 // Add your dependencies here
 
 dependencies {
-    implementation("com.github.GTNewHorizons:CodeChickenCore:1.5.2:dev")
-    implementation("com.github.GTNewHorizons:NotEnoughItems:2.9.18-GTNH:dev")
-    implementation("com.github.GTNewHorizons:ForgeMultipart:2.0.1:dev")
+    implementation("com.github.GTNewHorizons:CodeChickenCore:1.5.3:dev")
+    implementation("com.github.GTNewHorizons:NotEnoughItems:2.9.39-GTNH:dev")
+    implementation("com.github.GTNewHorizons:ForgeMultipart:2.0.3:dev")
 
     compileOnly("org.projectlombok:lombok:1.18.24")
     annotationProcessor("org.projectlombok:lombok:1.18.24")
 
-    devOnlyNonPublishable("com.github.GTNewHorizons:waila:1.20.3:dev") {
+    devOnlyNonPublishable("com.github.GTNewHorizons:waila:1.20.4:dev") {
         transitive = false
     }
     devOnlyNonPublishable("com.github.GTNewHorizons:WailaHarvestability:1.4.0-GTNH:dev")
@@ -17,7 +17,7 @@ dependencies {
         transitive = false
     }
 
-    compileOnly("com.github.GTNewHorizons:Angelica:2.2.47:api") {
+    compileOnly("com.github.GTNewHorizons:Angelica:2.2.61:api") {
         transitive = false
     }
 }
