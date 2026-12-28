@@ -87,6 +87,39 @@ public class ContainerChisel extends Container {
     }
 
     @Override
+    public boolean enchantItem(EntityPlayer player, int id) {
+        ItemStack held = player.getCurrentEquippedItem();
+        if (finished || (id != 0 && id != 1)
+            || player.inventory.currentItem != chiselSlot
+            || held == null
+            || !held.isItemEqual(chisel)) return false;
+
+        General.setContinuousCrafting(chisel, id == 1);
+        return true;
+    }
+
+    void refillInput(ItemStack material) {
+        if (finished || chisel.stackSize <= 0
+            || playerInventory.getCurrentItem() != chisel
+            || inventory.getStackInSpecialSlot() != null
+            || !General.isContinuousCrafting(chisel)) return;
+
+        for (int i = inventory.getSizeInventory(); i < inventorySlots.size(); i++) {
+            Slot slot = getSlot(i);
+            ItemStack stack = slot.getStack();
+            if (stack == null || stack == chisel
+                || !material.isItemEqual(stack)
+                || !ItemStack.areItemStackTagsEqual(material, stack)) continue;
+
+            int amount = Math.min(stack.getMaxStackSize(), inventory.getInventoryStackLimit());
+            inventory.setInventorySlotContents(InventoryChiselSelection.normalSlots, slot.decrStackSize(amount));
+            slot.onSlotChanged();
+            inventory.updateItems();
+            return;
+        }
+    }
+
+    @Override
     public ItemStack transferStackInSlot(EntityPlayer entity, int slotIdx) {
         ItemStack itemstack = null;
         Slot slot = (Slot) this.inventorySlots.get(slotIdx);
@@ -123,6 +156,11 @@ public class ContainerChisel extends Container {
                         slot.onPickupFromSlot(entity, itemstack1);
                         slot.putStack(null);
                     }
+                    return null;
+                }
+                if (slotIdx < InventoryChiselSelection.normalSlots && itemstack1.stackSize > 0
+                    && General.isContinuousCrafting(chisel)) {
+                    entity.inventory.setItemStack(itemstack1);
                     return null;
                 }
             }
