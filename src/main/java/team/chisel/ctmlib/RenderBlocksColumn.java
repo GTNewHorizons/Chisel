@@ -106,7 +106,8 @@ public class RenderBlocksColumn extends RenderBlocks {
             }
         }
 
-        boolean flag = super.renderStandardBlock(block, x, y, z);
+        boolean flag = Drawing.hasColorAccess(blockAccess) ? Drawing.renderStandardBlock(this, block, x, y, z)
+            : super.renderStandardBlock(block, x, y, z);
 
         uvRotateSouth = 0;
         uvRotateEast = 0;
