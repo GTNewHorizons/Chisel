@@ -4614,9 +4614,10 @@ public enum Features {
             lantern.carverHelper.addVariation("tile.lantern.10.desc", 10, "algal/algal_lamp");
             lantern.carverHelper.addVariation("tile.lantern.11.desc", 11, "abyssaline/abyssaline_lamp");
             lantern.carverHelper.addVariation("tile.lantern.12.desc", 12, "abyssaline/abyssaline_lamp_charged");
-            lantern.carverHelper.addVariation("tile.lantern.13.desc", 13, "hadaline/hadaline_lamp");
+            // Keep the Wither Lamp texture previously displayed for metadata 13 in existing worlds.
+            lantern.carverHelper.addVariation("tile.lantern.13.desc", 13, "lantern/wither_lamp");
             lantern.carverHelper.addVariation("tile.lantern.14.desc", 14, "hadaline/hadaline_lamp_charged");
-            lantern.carverHelper.addVariation("tile.lantern.14.desc", 13, "lantern/wither_lamp");
+            lantern.carverHelper.addVariation("tile.lantern.15.desc", 15, "hadaline/hadaline_lamp");
 
             lantern.carverHelper.registerAll(lantern, "lantern");
         }
